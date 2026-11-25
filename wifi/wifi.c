@@ -13,32 +13,6 @@
 #include <arpa/inet.h>
 #include <sys/socket.h>
 
-
-
-
-
-int uart_read_line(int fd, char *line, int max_len) {
-  int pos = 0;
-  char c;
-
-  while (pos < max_len - 1) {
-    int n = read(fd, &c, 1);
-    if (n < 0) {
-      perror("Chyba čítania UART");
-      return -1;
-    }
-    if (c == '\n') {
-      break;
-    }
-    if (c != '\r') {
-      line[pos++] = c;
-    }
-  }
-
-  line[pos] = '\0';
-  return pos;
-}
-
 bool navis_chladnicku(Wifi_chladnicka_t *ch) {
   int navis = ch->max_znakov + 200;
   char *temp = realloc(ch->nacitane, navis * sizeof(char));

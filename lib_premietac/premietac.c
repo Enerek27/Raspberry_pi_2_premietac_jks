@@ -186,11 +186,9 @@ void premietac_run_raylib(const char *background_path) {
 
   wifi_chl->aktual_znak = 0;
   wifi_chl->max_znakov = 50;
-  wifi_chl->fd = uart_init();
   wifi_chl->nacitane = calloc(wifi_chl->max_znakov, sizeof(char));
   if (wifi_chl->nacitane == NULL) {
     perror("Chyba alokacie miesta pre chaldnicku nacitane");
-    uart_close(wifi_chl->fd);
     free(wifi_chl);
     return;
   }
@@ -397,7 +395,6 @@ void premietac_run_raylib(const char *background_path) {
   free(cache.riadky);
   free(render_text);
   CloseWindow();
-  uart_close(wifi_chl->fd);
   atomic_store(&wifi_chl->pracuj, false);
   pthread_cond_broadcast(&wifi_chl->kontroluj);
 
