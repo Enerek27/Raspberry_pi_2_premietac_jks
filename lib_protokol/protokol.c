@@ -1,6 +1,7 @@
 
 #include "protokol.h"
 
+#include <ctype.h>
 #include <pthread.h>
 #include <stdatomic.h>
 #include <stdbool.h>
@@ -28,6 +29,7 @@ void dyn_pole_posun_dopredu(pole_t *p, size_t okolko) {
   memmove(p->pole, p->pole + okolko, zostatok);
 
   p->aktual_pocet = zostatok;
+  p->pole[p->aktual_pocet] = '\0';
 }
 
 pole_t *dyn_pole_init() {
@@ -206,6 +208,18 @@ void nahrad_vsetky_znaky(char *s, char hladaj, char nahrad) {
   }
 }
 
+// Nájde najbližší príkaz "%$<cislo>..." (ignoruje falošné "%$$" z konca slohy "%%%$$")
+static char *najdi_prikaz(const char *buf) {
+  const char *p = buf;
+  while ((p = strstr(p, "%$")) != NULL) {
+    if (isdigit((unsigned char)p[2]) || p[2] == '-') {
+      return (char *)p;
+    }
+    p += 2;
+  }
+  return NULL;
+}
+
 void *parser_worker(void *arg) {
   worker_protokol_t *wp = arg;
   Wifi_chladnicka_t *wifi_chld = wp->chladnicka;
@@ -217,7 +231,7 @@ void *parser_worker(void *arg) {
   while (atomic_load(&wifi_chld->pracuj)) {
     pthread_mutex_lock(&wifi_chld->mutex);
 
-    while (wifi_chld->aktual_znak == 0) {
+    while (wifi_chld->aktual_znak == 0 && atomic_load(&wifi_chld->pracuj)) {
       pthread_cond_wait(&wifi_chld->kontroluj, &wifi_chld->mutex);
     }
 
@@ -250,40 +264,76 @@ void *parser_worker(void *arg) {
     }
     dyn_pole->pole[dyn_pole->aktual_pocet] = '\0';
     printf("COPY: %s\n", dyn_pole->pole);
-    char *skuska = strstr(dyn_pole->pole, "%$");
-    if (skuska == NULL) {
-      if (prijimam_piesen) {
-        // Prijimanie a zaznamenavanie slohy piesne
-        char *zaciatok = strstr(dyn_pole->pole, "$$");
-        if (zaciatok == NULL) {
-          continue;
-        }
-        char *koniec_cisla = strstr(zaciatok + 1, "$$");
+
+    // Spracuj všetky kompletné správy v bufferi v správnom poradí
+    while (dyn_pole->aktual_pocet > 0) {
+      char *cmd_pos = najdi_prikaz(dyn_pole->pole);
+      char *prep_pos = strstr(dyn_pole->pole, "%|");
+      char *sloha_pos = prijimam_piesen ? strstr(dyn_pole->pole, "$$") : NULL;
+
+      // Vyber najbližšiu správu od začiatku buffera
+      enum { TYP_ZIADNY, TYP_PRIKAZ, TYP_PREPNUTIE, TYP_SLOHA } typ = TYP_ZIADNY;
+      char *najblizsi = NULL;
+
+      if (cmd_pos != NULL) {
+        najblizsi = cmd_pos;
+        typ = TYP_PRIKAZ;
+      }
+      if (prep_pos != NULL && (najblizsi == NULL || prep_pos < najblizsi)) {
+        najblizsi = prep_pos;
+        typ = TYP_PREPNUTIE;
+      }
+      if (sloha_pos != NULL && (najblizsi == NULL || sloha_pos < najblizsi)) {
+        najblizsi = sloha_pos;
+        typ = TYP_SLOHA;
+      }
+
+      if (typ == TYP_ZIADNY) {
+        break;
+      }
+
+      if (typ == TYP_SLOHA) {
+        char *koniec_cisla = strstr(sloha_pos + 2, "$$");
         if (koniec_cisla == NULL) {
-          continue;
+          break;
         }
-        char *koniec_textu = strstr(koniec_cisla + 1, "%%%");
-
+        char *koniec_textu = strstr(koniec_cisla + 2, "%%%");
         if (koniec_textu == NULL) {
-          continue;
+          break;
         }
 
-        int rozdiel_pri_cisle = koniec_cisla + 2 - zaciatok;
+        size_t rozdiel_pri_cisle = (size_t)(koniec_cisla + 2 - sloha_pos);
         char temp[30] = {0};
-        memcpy(temp, zaciatok, rozdiel_pri_cisle);
+        if (rozdiel_pri_cisle >= sizeof(temp)) {
+          fprintf(stderr, "Zly format slohy (prilis dlhe cislo)\n");
+          dyn_pole_posun_dopredu(dyn_pole, (size_t)(koniec_textu + 3 - dyn_pole->pole));
+          continue;
+        }
+        memcpy(temp, sloha_pos, rozdiel_pri_cisle);
         temp[rozdiel_pri_cisle] = '\0';
+
         int cislo_slohy = 0;
         if (sscanf(temp, "$$%d$$", &cislo_slohy) != 1) {
-          perror("Zly format chyba chyba pri slohe");
+          fprintf(stderr, "Zly format chyba pri slohe: '%s'\n", temp);
+          dyn_pole_posun_dopredu(dyn_pole, (size_t)(koniec_textu + 3 - dyn_pole->pole));
+          continue;
+        }
+
+        int dlzka_textu = (int)(koniec_textu - (koniec_cisla + 2));
+        Sloha *s = sloha_init();
+        if (s == NULL) {
           dyn_pole_destroy(dyn_pole);
           atomic_store(&wifi_chld->pracuj, 0);
           pthread_exit(NULL);
         }
-        int dlzka_textu = koniec_textu - (koniec_cisla + 2);
-        Sloha *s = sloha_init();
 
         while (s->max_pocet <= dlzka_textu + 1) {
-          sloha_zvac(s);
+          if (!sloha_zvac(s)) {
+            sloha_destroy(s);
+            dyn_pole_destroy(dyn_pole);
+            atomic_store(&wifi_chld->pracuj, 0);
+            pthread_exit(NULL);
+          }
         }
         memcpy(s->text, koniec_cisla + 2, dlzka_textu);
         s->akt_lenght = dlzka_textu;
@@ -292,10 +342,9 @@ void *parser_worker(void *arg) {
         nahrad_vsetky_znaky(s->text, '^', '\n');
         printf("[parser] sloha %d piesen %d:%s\n", cislo_slohy, cislo_piesne,
                s->text);
+
         pthread_mutex_lock(&premietac_chld->mutex);
-
         bool nasiel = false;
-
         for (int i = 0; i < premietac_chld->db->akt_pocet; i++) {
           if (premietac_chld->db->piesne[i].id == cislo_piesne) {
             Piesen *najdena = &premietac_chld->db->piesne[i];
@@ -305,7 +354,6 @@ void *parser_worker(void *arg) {
             najdena->slohy[najdena->akt_pocet_sloh] = *s;
             s->text = NULL;
             najdena->akt_pocet_sloh++;
-
             nasiel = true;
             pthread_mutex_unlock(&premietac_chld->mutex);
             break;
@@ -330,86 +378,89 @@ void *parser_worker(void *arg) {
           free(p);
         }
         free(s);
-        int offset = (koniec_textu + 3) - dyn_pole->pole;
+        size_t offset = (size_t)((koniec_textu + 3) - dyn_pole->pole);
         dyn_pole_posun_dopredu(dyn_pole, offset);
         continue;
-
-        // ajajajjajaja
       }
-      char *prepnutie_test = strstr(dyn_pole->pole, "%|");
-      if (prepnutie_test == NULL) {
+
+      if (typ == TYP_PREPNUTIE) {
+        char *prepnutie_koniec = strstr(prep_pos + 2, "|%");
+        if (prepnutie_koniec == NULL) {
+          break;
+        }
+        size_t dlzka_copy = (size_t)((prepnutie_koniec + 2) - prep_pos);
+        char tempor[30] = {0};
+        if (dlzka_copy >= sizeof(tempor)) {
+          fprintf(stderr, "Zly format pri prepinani (prilis dlhy)\n");
+          dyn_pole_posun_dopredu(dyn_pole, (size_t)((prepnutie_koniec + 2) - dyn_pole->pole));
+          continue;
+        }
+        memcpy(tempor, prep_pos, dlzka_copy);
+        tempor[dlzka_copy] = '\0';
+
+        int32_t prep_songa = 0;
+        int32_t prep_strofa = 1;
+        if (sscanf(tempor, "%%|%d|%d|%%", &prep_songa, &prep_strofa) != 2) {
+          fprintf(stderr, "Chyba parsovania zly format pri prepinani: '%s'\n", tempor);
+          dyn_pole_posun_dopredu(dyn_pole, (size_t)((prepnutie_koniec + 2) - dyn_pole->pole));
+          continue;
+        }
+
+        pthread_mutex_lock(&premietac_chld->mutex);
+        premietac_chld->akt_cislo_piesne = prep_songa;
+        premietac_chld->akt_cislo_slohy = prep_strofa;
+        pthread_mutex_unlock(&premietac_chld->mutex);
+
+        size_t offset = (size_t)((prepnutie_koniec + 2) - dyn_pole->pole);
+        dyn_pole_posun_dopredu(dyn_pole, offset);
         continue;
       }
 
-      char *prepnutie_koniec = strstr(prepnutie_test + 1, "|%");
-      if (prepnutie_koniec == NULL) {
+      // typ == TYP_PRIKAZ
+      char *koniec_skuska = strstr(cmd_pos + 2, "$%");
+      if (koniec_skuska == NULL) {
+        break;
+      }
+      koniec_skuska += 2;
+      size_t dlzka_odpoctu = (size_t)(koniec_skuska - cmd_pos);
+      char prikaz[30] = {0};
+      if (dlzka_odpoctu >= sizeof(prikaz)) {
+        fprintf(stderr, "Zly format prikazu (prilis dlhy)\n");
+        dyn_pole_posun_dopredu(dyn_pole, (size_t)(koniec_skuska - dyn_pole->pole));
         continue;
       }
-      int dlzka_copy = (prepnutie_koniec + 2) - prepnutie_test;
-      char tempor[30] = {0};
-      memcpy(tempor, prepnutie_test, dlzka_copy);
-      tempor[dlzka_copy] = '\0';
-      int32_t prep_songa = 0;
-      int32_t prep_strofa = 1;
-      if (sscanf(tempor, "%%|%d|%d|%%", &prep_songa, &prep_strofa) != 2) {
-        perror("Chyba parsovania zly format pri prepinani");
-        dyn_pole_destroy(dyn_pole);
-        atomic_store(&wifi_chld->pracuj, 0);
-        pthread_exit(NULL);
+      memcpy(prikaz, cmd_pos, dlzka_odpoctu);
+      prikaz[dlzka_odpoctu] = '\0';
+
+      int a = 0;
+      if (sscanf(prikaz, "%%$%d$%d$%%", &a, &cislo_piesne) != 2) {
+        fprintf(stderr, "Chyba priradenia prikazov zly format: '%s'\n", prikaz);
+        dyn_pole_posun_dopredu(dyn_pole, (size_t)(koniec_skuska - dyn_pole->pole));
+        continue;
       }
 
-      pthread_mutex_lock(&premietac_chld->mutex);
-      premietac_chld->akt_cislo_piesne = prep_songa;
-      premietac_chld->akt_cislo_slohy = prep_strofa;
-      pthread_mutex_unlock(&premietac_chld->mutex);
-      int offset = (prepnutie_test - dyn_pole->pole) + dlzka_copy;
-      dyn_pole_posun_dopredu(dyn_pole, offset);
-
-      continue;
+      prijimam_piesen = false;
+      switch (a) {
+      case 1:
+        atomic_store(&premietac_chld->bezi, true);
+        break;
+      case 2:
+        atomic_store(&premietac_chld->bezi, false);
+        break;
+      case 3:
+        prijimam_piesen = true;
+        break;
+      case 4:
+        atomic_store(&premietac_chld->blackscreen, true);
+        break;
+      case 5:
+        atomic_store(&premietac_chld->blackscreen, false);
+        break;
+      }
+      dyn_pole_posun_dopredu(dyn_pole, (size_t)(koniec_skuska - dyn_pole->pole));
     }
-    prijimam_piesen = false;
-    // sem pokracuju vsetky ostatne prikazy
-    char *koniec_skuska = strstr(skuska + 1, "$%");
-    if (koniec_skuska == NULL) {
-      continue;
-    }
-    koniec_skuska += 2;
-    int dlzka_odpoctu = koniec_skuska - skuska;
-    char prikaz[30] = {0};
-    memcpy(prikaz, skuska, dlzka_odpoctu);
-    prikaz[dlzka_odpoctu] = '\0';
-    int a = 0;
-
-    if (sscanf(prikaz, "%%$%d$%d$%%", &a, &cislo_piesne) != 2) {
-      perror("Chyba priradenia prikazov nic sa nenaslo zly format");
-      dyn_pole_destroy(dyn_pole);
-      atomic_store(&wifi_chld->pracuj, 0);
-      pthread_exit(NULL);
-    }
-    switch (a) {
-    case 1:
-      // spusti
-      atomic_store(&premietac_chld->bezi, true);
-      break;
-    case 2:
-      // vypni
-      atomic_store(&premietac_chld->bezi, false);
-      break;
-    case 3:
-      // prijmi piesen
-      prijimam_piesen = true;
-      break;
-    case 4:
-      // zatmav obrazovku
-      atomic_store(&premietac_chld->blackscreen, true);
-      break;
-    case 5:
-      // odtmav obrazovku
-      atomic_store(&premietac_chld->blackscreen, false);
-      break;
-    }
-    dyn_pole_posun_dopredu(dyn_pole, dlzka_odpoctu);
   }
 
+  dyn_pole_destroy(dyn_pole);
   pthread_exit(NULL);
 }
