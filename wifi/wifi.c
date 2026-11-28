@@ -82,6 +82,11 @@ void *wifi_worker(void *arg) {
       if (bytes_read <= 0) {
         printf("[WiFi server] Klient sa odpojil.\n");
         close(client_fd);
+        pthread_mutex_lock(&chladnicka->mutex);
+        chladnicka->aktual_znak = 0;
+        atomic_store(&chladnicka->odpojeny, true);
+        pthread_cond_signal(&chladnicka->kontroluj);
+        pthread_mutex_unlock(&chladnicka->mutex);
         break;
       }
 

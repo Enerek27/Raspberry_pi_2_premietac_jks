@@ -13,6 +13,7 @@ typedef struct {
   pthread_cond_t zapisuj;
   pthread_cond_t kontroluj;
   atomic_bool pracuj;
+  atomic_bool odpojeny;
   char *nacitane;
   int max_znakov;
   int aktual_znak;

@@ -231,13 +231,37 @@ void *parser_worker(void *arg) {
   while (atomic_load(&wifi_chld->pracuj)) {
     pthread_mutex_lock(&wifi_chld->mutex);
 
-    while (wifi_chld->aktual_znak == 0 && atomic_load(&wifi_chld->pracuj)) {
+    while (wifi_chld->aktual_znak == 0 &&
+           !atomic_load(&wifi_chld->odpojeny) &&
+           atomic_load(&wifi_chld->pracuj)) {
       pthread_cond_wait(&wifi_chld->kontroluj, &wifi_chld->mutex);
     }
 
     if (!atomic_load(&wifi_chld->pracuj)) {
       pthread_mutex_unlock(&wifi_chld->mutex);
       break;
+    }
+
+    if (atomic_exchange(&wifi_chld->odpojeny, false)) {
+      wifi_chld->aktual_znak = 0;
+      pthread_mutex_unlock(&wifi_chld->mutex);
+
+      prijimam_piesen = false;
+      cislo_piesne = 0;
+      dyn_pole->aktual_pocet = 0;
+      if (dyn_pole->max_pocet > 0) {
+        dyn_pole->pole[0] = '\0';
+      }
+
+      atomic_store(&premietac_chld->bezi, false);
+      atomic_store(&premietac_chld->blackscreen, false);
+      pthread_mutex_lock(&premietac_chld->mutex);
+      premietac_chld->akt_cislo_piesne = 0;
+      premietac_chld->akt_cislo_slohy = 1;
+      db_destroy(premietac_chld->db);
+      premietac_chld->db = db_init();
+      pthread_mutex_unlock(&premietac_chld->mutex);
+      continue;
     }
 
     int len = wifi_chld->aktual_znak;
