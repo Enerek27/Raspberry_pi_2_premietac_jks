@@ -1,0 +1,2 @@
+/usr/bin/ar qc libprotokol.a CMakeFiles/protokol.dir/protokol.c.o
+/usr/bin/ranlib libprotokol.a

@@ -1,0 +1,10 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/build-release/cmake_install.cmake",
+		"/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/build-release/wifi/cmake_install.cmake",
+		"/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/build-release/lib_protokol/cmake_install.cmake",
+		"/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/build-release/lib_premietac/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

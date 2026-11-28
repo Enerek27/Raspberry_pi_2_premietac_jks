@@ -281,14 +281,14 @@ void premietac_run_raylib(const char *background_path) {
 
   printf("[Premietac] Rozlisenie: %d x %d\n", screenWidth, screenHeight);
   HideCursor();
-  char font_path[4096];
+  char font_path[4160];
   build_path(font_path, sizeof(font_path), "NotoSans-Bold.ttf");
   if (access(font_path, R_OK) != 0) {
     build_path(font_path, sizeof(font_path), "../NotoSans-Bold.ttf");
   }
   Font uiFont = LoadSlovakFont(font_path, FONT_SIZE_MAX);
 
-  char bg_path[4096];
+  char bg_path[4160];
   // Ak background_path je absolútna cesta, nechaj ju tak
   // Ak je relatívna (nezačína /), zostav ju od exe
   if (background_path[0] == '/') {
@@ -296,6 +296,9 @@ void premietac_run_raylib(const char *background_path) {
     bg_path[sizeof(bg_path) - 1] = '\0'; // ← pridaj
   } else {
     build_path(bg_path, sizeof(bg_path), background_path);
+    if (access(bg_path, R_OK) != 0) {
+      build_path(bg_path, sizeof(bg_path), "pozadie.png");
+    }
   }
   Texture2D background = LoadTexture(bg_path);
   if (background.id == 0)

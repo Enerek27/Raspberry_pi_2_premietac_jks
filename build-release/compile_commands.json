@@ -1,0 +1,26 @@
+[
+{
+  "directory": "/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/build-release",
+  "command": "/usr/bin/cc -DGRAPHICS_API_OPENGL_33 -DPLATFORM_DESKTOP -DUSE_LIBTYPE_SHARED -I/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/wifi -I/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/lib_protokol -I/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/lib_premietac -Wall -Wextra -O3 -DNDEBUG -std=gnu11 -o CMakeFiles/premietac_pi.dir/main.c.o -c /home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/main.c",
+  "file": "/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/main.c",
+  "output": "CMakeFiles/premietac_pi.dir/main.c.o"
+},
+{
+  "directory": "/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/build-release/wifi",
+  "command": "/usr/bin/cc  -I/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/wifi -Wall -Wextra -O3 -DNDEBUG -std=gnu11 -o CMakeFiles/wifi.dir/wifi.c.o -c /home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/wifi/wifi.c",
+  "file": "/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/wifi/wifi.c",
+  "output": "wifi/CMakeFiles/wifi.dir/wifi.c.o"
+},
+{
+  "directory": "/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/build-release/lib_protokol",
+  "command": "/usr/bin/cc  -I/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/lib_protokol -I/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/wifi -Wall -Wextra -O3 -DNDEBUG -std=gnu11 -o CMakeFiles/protokol.dir/protokol.c.o -c /home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/lib_protokol/protokol.c",
+  "file": "/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/lib_protokol/protokol.c",
+  "output": "lib_protokol/CMakeFiles/protokol.dir/protokol.c.o"
+},
+{
+  "directory": "/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/build-release/lib_premietac",
+  "command": "/usr/bin/cc -DGRAPHICS_API_OPENGL_33 -DPLATFORM_DESKTOP -DUSE_LIBTYPE_SHARED -I/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/lib_premietac -I/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/lib_protokol -I/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/wifi -Wall -Wextra -O3 -DNDEBUG -std=gnu11 -o CMakeFiles/premietac.dir/premietac.c.o -c /home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/lib_premietac/premietac.c",
+  "file": "/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/lib_premietac/premietac.c",
+  "output": "lib_premietac/CMakeFiles/premietac.dir/premietac.c.o"
+}
+]

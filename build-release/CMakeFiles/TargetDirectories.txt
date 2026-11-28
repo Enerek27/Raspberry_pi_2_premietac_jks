@@ -1,0 +1,12 @@
+/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/build-release/CMakeFiles/premietac_pi.dir
+/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/build-release/CMakeFiles/edit_cache.dir
+/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/build-release/CMakeFiles/rebuild_cache.dir
+/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/build-release/wifi/CMakeFiles/wifi.dir
+/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/build-release/wifi/CMakeFiles/edit_cache.dir
+/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/build-release/wifi/CMakeFiles/rebuild_cache.dir
+/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/build-release/lib_protokol/CMakeFiles/protokol.dir
+/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/build-release/lib_protokol/CMakeFiles/edit_cache.dir
+/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/build-release/lib_protokol/CMakeFiles/rebuild_cache.dir
+/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/build-release/lib_premietac/CMakeFiles/premietac.dir
+/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/build-release/lib_premietac/CMakeFiles/edit_cache.dir
+/home/enerek/Documents/moje_projekty/Lydka_app_premietanie/esp_now/raspberry_2_premietac/build-release/lib_premietac/CMakeFiles/rebuild_cache.dir

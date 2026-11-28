@@ -1,0 +1,2 @@
+/usr/bin/ar qc libpremietac.a CMakeFiles/premietac.dir/premietac.c.o
+/usr/bin/ranlib libpremietac.a

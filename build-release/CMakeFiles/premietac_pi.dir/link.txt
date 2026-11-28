@@ -1,0 +1,1 @@
+/usr/bin/cc -Wall -Wextra -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/premietac_pi.dir/link.d CMakeFiles/premietac_pi.dir/main.c.o -o premietac_pi  wifi/libwifi.a lib_protokol/libprotokol.a lib_premietac/libpremietac.a /usr/lib/libraylib.so.6.2.0 lib_protokol/libprotokol.a wifi/libwifi.a -lpthread -lm

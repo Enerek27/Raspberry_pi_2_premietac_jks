@@ -1,0 +1,2 @@
+/usr/bin/ar qc libwifi.a CMakeFiles/wifi.dir/wifi.c.o
+/usr/bin/ranlib libwifi.a
