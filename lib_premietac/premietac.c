@@ -283,6 +283,9 @@ void premietac_run_raylib(const char *background_path) {
   HideCursor();
   char font_path[4096];
   build_path(font_path, sizeof(font_path), "NotoSans-Bold.ttf");
+  if (access(font_path, R_OK) != 0) {
+    build_path(font_path, sizeof(font_path), "../NotoSans-Bold.ttf");
+  }
   Font uiFont = LoadSlovakFont(font_path, FONT_SIZE_MAX);
 
   char bg_path[4096];
