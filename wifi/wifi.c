@@ -2,6 +2,7 @@
 #include "wifi.h"
 #include <asm-generic/socket.h>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
 #include <pthread.h>
 #include <stdatomic.h>
 #include <stdbool.h>
@@ -74,6 +75,15 @@ void *wifi_worker(void *arg) {
     char client_ip[INET_ADDRSTRLEN];
     inet_ntop(AF_INET, &address.sin_addr, client_ip, sizeof(client_ip));
     printf("[WiFi Server] Klient pripojený z IP: %s\n", client_ip);
+
+    int ka = 1;
+    int ka_idle = 10;
+    int ka_intvl = 3;
+    int ka_cnt = 3;
+    setsockopt(client_fd, SOL_SOCKET, SO_KEEPALIVE, &ka, sizeof(ka));
+    setsockopt(client_fd, IPPROTO_TCP, TCP_KEEPIDLE, &ka_idle, sizeof(ka_idle));
+    setsockopt(client_fd, IPPROTO_TCP, TCP_KEEPINTVL, &ka_intvl, sizeof(ka_intvl));
+    setsockopt(client_fd, IPPROTO_TCP, TCP_KEEPCNT, &ka_cnt, sizeof(ka_cnt));
 
     char buffer[4096];
     while (atomic_load(&chladnicka->pracuj)) {
